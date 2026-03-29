@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Новый тред — Chanboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FFFFEE; --bg2: #F0E0D6; --bg3: #D9BFB7;
+      --accent: #800000; --link: #34345C; --link-h: #DD0000;
+      --text: #000; --muted: #707070; --border: #D9BFB7;
+      --green: #789922;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Tahoma, Arial, sans-serif; font-size: 13px; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* HEADER */
+    #hdr { background: var(--accent); color: #fff; text-align: center; padding: 6px 0 4px; border-bottom: 3px solid #600000; }
+    #hdr h1 { font: bold 24px 'Noto Sans Mono', monospace; letter-spacing: 2px; }
+    #hdr .sub { font-size: 11px; opacity: .85; margin-top: 2px; }
+
+    /* BACK LINK */
+    .back { display: inline-block; margin: 10px 16px; font-size: 12px; color: var(--link); text-decoration: none; }
+    .back:hover { color: var(--link-h); }
+
+    /* MAIN CARD */
+    .card {
+      max-width: 640px;
+      margin: 0 auto 30px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      padding: 22px 26px;
+    }
+    .card h2 {
+      font: bold 16px 'Noto Sans Mono', monospace;
+      color: var(--accent);
+      margin-bottom: 18px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* FIELD */
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-weight: bold;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field label .req { color: #c00; }
+    .field input[type=text],
+    .field textarea {
+      width: 100%;
+      border: 1px solid #bbb;
+      background: #fff;
+      padding: 7px 9px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color .15s;
+    }
+    .field input[type=text]:focus,
+    .field textarea:focus { border-color: var(--accent); }
+    .field textarea { resize: vertical; min-height: 140px; line-height: 1.5; }
+    .field .hint { font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+    /* FILE INPUT */
+    .file-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .file-wrap input[type=file] { font-size: 11px; flex: 1; min-width: 0; }
+    #imgPreview { display: none; max-width: 120px; max-height: 120px; border: 1px solid var(--border); object-fit: contain; }
+
+    /* TYPE GRID */
+    .type-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .type-opt {
+      display: flex; align-items: center; gap: 5px;
+      border: 2px solid #bbb; padding: 6px 12px;
+      cursor: pointer; font-size: 12px; background: #fff;
+      transition: all .15s; white-space: nowrap; user-select: none;
+    }
+    .type-opt input[type=radio] { display: none; }
+    .type-opt:hover { border-color: var(--accent); background: #fff8f0; }
+    .type-opt.sel { color: #fff; border-color: transparent; font-weight: bold; }
+
+    /* SUBMIT */
+    .submit-row { display: flex; align-items: center; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+    #submitBtn {
+      background: var(--accent); color: #fff;
+      border: 2px solid #600000;
+      padding: 9px 28px;
+      font-size: 14px; font-weight: bold;
+      cursor: pointer; font-family: Tahoma, sans-serif;
+      transition: background .15s;
+    }
+    #submitBtn:hover { background: var(--link-h); }
+    #submitBtn:disabled { background: #aaa; border-color: #888; cursor: not-allowed; }
+    #errMsg { color: #c00; font-size: 12px; }
+    #okMsg  { color: #2a7a3a; font-size: 12px; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+<div id="hdr">
+  <h1>CHANBOARD</h1>
+  <div class="sub">Создать новый тред</div>
+</div>
+
+<a class="back" id="backLink" href="/">◀ Вернуться на доску</a>
+
+<div class="card">
+  <h2 id="cardTitle">✏ Новый тред на /b/</h2>
+
+  <!-- NAME -->
+  <div class="field">
+    <label>Имя</label>
+    <input type="text" id="fName" placeholder="Anonymous" maxlength="50">
+  </div>
+
+  <!-- SUBJECT / НАЗВАНИЕ -->
+  <div class="field">
+    <label>Название <span class="req">*</span></label>
+    <input type="text" id="fSubject" placeholder="О чём твой тред?" maxlength="100">
+  </div>
+
+  <!-- ТЕМА (тип треда) -->
+  <div class="field">
+    <label>Тема</label>
+    <div class="type-grid" id="typeGrid"></div>
+    <input type="hidden" id="fType" value="undefined">
+  </div>
+
+  <!-- ОПИСАНИЕ (комментарий) -->
+  <div class="field">
+    <label>Описание <span class="req">*</span></label>
+    <textarea id="fComment" placeholder="Расскажи подробнее... Используй &gt;текст для гринтекста." maxlength="2000"></textarea>
+    <div class="hint">Макс. 2000 символов. &gt;&gt;НОМЕР — цитата поста.</div>
+  </div>
+
+  <!-- КАРТИНКА -->
+  <div class="field">
+    <label>Картинка</label>
+    <div class="file-wrap">
+      <input type="file" id="fImage" accept="image/*" onchange="previewImg(this)">
+      <img id="imgPreview" src="" alt="">
+    </div>
+    <div class="hint">JPG · PNG · GIF · WEBP · Макс. 5МБ</div>
+  </div>
+
+  <div class="submit-row">
+    <button id="submitBtn" onclick="submitThread()">Создать тред</button>
+    <span id="errMsg"></span>
+    <span id="okMsg"></span>
+  </div>
+</div>
+
+<script>
+// ─── Read ?board= param ───────────────────────────────────────────────────────
+const params = new URLSearchParams(location.search);
+const board  = params.get('board') || 'b';
+
+document.getElementById('backLink').href  = `/?board=${board}`;
+document.getElementById('cardTitle').textContent = `✏ Новый тред на /${board}/`;
+
+// ─── Load thread types ────────────────────────────────────────────────────────
+let TYPES = {};
+
+async function loadTypes() {
+  const res = await fetch('/api/thread-types');
+  TYPES = await res.json();
+  buildTypeGrid();
+}
+
+function buildTypeGrid() {
+  const grid = document.getElementById('typeGrid');
+  grid.innerHTML = '';
+  for (const [key, t] of Object.entries(TYPES)) {
+    const label = document.createElement('label');
+    label.className = 'type-opt' + (key === 'undefined' ? ' sel' : '');
+    if (key === 'undefined') label.style.background = t.color;
+    label.innerHTML = `<input type="radio" name="ttype" value="${key}" ${key === 'undefined' ? 'checked' : ''}> ${t.emoji} ${t.label}`;
+
+    label.querySelector('input').addEventListener('change', function () {
+      document.querySelectorAll('.type-opt').forEach(l => {
+        const v = l.querySelector('input').value;
+        const on = l.querySelector('input').checked;
+        l.classList.toggle('sel', on);
+        l.style.background = on ? TYPES[v].color : '';
+      });
+      document.getElementById('fType').value = this.value;
+
+      // Donate type → just show info, reset
+      if (this.value === 'donate') {
+        alert('Этот тип треда предназначен для донатов. Вы всё равно можете создать тред — кнопка доната появится в шапке.');
+      }
+    });
+    grid.appendChild(label);
+  }
+}
+
+// ─── Image preview ────────────────────────────────────────────────────────────
+function previewImg(input) {
+  const prev = document.getElementById('imgPreview');
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => { prev.src = e.target.result; prev.style.display = 'block'; };
+    reader.readAsDataURL(input.files[0]);
+  } else {
+    prev.src = ''; prev.style.display = 'none';
+  }
+}
+
+// ─── Submit ───────────────────────────────────────────────────────────────────
+async function submitThread() {
+  const btn     = document.getElementById('submitBtn');
+  const errEl   = document.getElementById('errMsg');
+  const okEl    = document.getElementById('okMsg');
+  const subject = document.getElementById('fSubject').value.trim();
+  const comment = document.getElementById('fComment').value.trim();
+
+  errEl.textContent = '';
+  okEl.textContent  = '';
+
+  if (!subject) { errEl.textContent = 'Введите название треда.'; return; }
+  if (!comment) { errEl.textContent = 'Введите описание треда.'; return; }
+
+  btn.disabled = true;
+  btn.textContent = 'Отправка...';
+
+  const fd = new FormData();
+  fd.append('name',       document.getElementById('fName').value.trim() || 'Anonymous');
+  fd.append('subject',    subject);
+  fd.append('comment',    comment);
+  fd.append('threadType', document.getElementById('fType').value);
+  const imgFile = document.getElementById('fImage').files[0];
+  if (imgFile) fd.append('image', imgFile);
+
+  try {
+    const res  = await fetch(`/api/${board}/threads`, { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Ошибка сервера');
+
+    okEl.textContent = '✓ Тред создан! Переход...';
+    setTimeout(() => { location.href = `/`; }, 1200);
+  } catch (ex) {
+    errEl.textContent = ex.message;
+    btn.disabled = false;
+    btn.textContent = 'Создать тред';
+  }
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+loadTypes();
+</script>
+</body>
+</html>

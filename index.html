@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Chanboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #FFFFEE; --bg2: #F0E0D6; --bg3: #D9BFB7;
+      --hdr: #800000; --accent: #800000;
+      --link: #34345C; --link-h: #DD0000;
+      --text: #000; --muted: #707070; --border: #D9BFB7;
+      --green: #789922; --opname: #117743;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Tahoma, Arial, sans-serif; font-size: 13px; background: var(--bg); color: var(--text); line-height: 1.4; }
+    a { color: var(--link); text-decoration: underline; } a:hover { color: var(--link-h); }
+
+    /* HEADER */
+    #hdr { background: var(--hdr); color: #fff; text-align: center; padding: 6px 0 4px; border-bottom: 3px solid #600000; }
+    #hdr h1 { font: bold 28px 'Noto Sans Mono', monospace; letter-spacing: 2px; text-shadow: 1px 1px 3px rgba(0,0,0,.5); }
+    #hdr .tag { font-size: 11px; opacity: .85; margin-top: 2px; }
+
+    /* NAV */
+    #nav { background: #600000; display: flex; flex-wrap: wrap; justify-content: center; }
+    #nav a { color: #FFD700; text-decoration: none; padding: 4px 12px; font-size: 12px; font-weight: bold; border-right: 1px solid #800000; transition: background .15s; white-space: nowrap; }
+    #nav a:hover, #nav a.active { background: #990000; color: #fff; }
+    #nav a.donate-nav { background: #7a4a00; border-color: #5a3400; }
+    #nav a.donate-nav:hover { background: #c87800; }
+
+    /* BOARD BAR */
+    #bbar { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 5px 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+    #bbar .bname { font: bold 18px 'Noto Sans Mono', monospace; color: var(--accent); }
+    #bbar .bdesc, #bbar .bstats { font-size: 11px; color: var(--muted); }
+
+    /* TYPE FILTER */
+    #typeFilter { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 5px 14px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    #typeFilter span { font-size: 11px; color: var(--muted); margin-right: 2px; }
+    .type-btn { border: 1px solid var(--border); background: var(--bg); color: var(--muted); padding: 2px 9px; font-size: 11px; cursor: pointer; font-family: Tahoma, sans-serif; transition: all .15s; white-space: nowrap; }
+    .type-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .type-btn.active { color: #fff !important; border-color: transparent !important; }
+
+    /* CONTENT */
+    #content { max-width: 920px; margin: 0 auto; padding: 6px 8px; }
+
+    /* TYPE BADGE */
+    .type-badge { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; font-size: 11px; font-weight: bold; color: #fff; margin-right: 5px; vertical-align: middle; }
+
+    /* NOTICE */
+    .notice { background: #FFFFC0; border: 1px solid #CC9900; padding: 5px 10px; font-size: 12px; margin: 5px 0; color: #664400; }
+    .notice.err { background: #FFE0E0; border-color: #CC0000; color: #880000; }
+
+    /* THREADS */
+    .thread { margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .thread:last-child { border-bottom: none; }
+    .op-image { float: left; margin-right: 12px; margin-bottom: 6px; }
+    .op-image img, .reply-image img { border: 1px solid var(--border); display: block; cursor: zoom-in; transition: opacity .1s; }
+    .op-image img { max-width: 200px; max-height: 200px; object-fit: contain; }
+    .op-image img:hover, .reply-image img:hover { opacity: .88; }
+    .iinfo { font-size: 10px; color: var(--muted); text-align: center; }
+    .phead { margin-bottom: 3px; line-height: 1.8; }
+    .psubj { font-size: 14px; font-weight: bold; color: var(--accent); }
+    .pname { color: var(--opname); font-weight: bold; }
+    .pdate { color: var(--muted); font-size: 11px; }
+    .pnum { color: var(--muted); font-size: 11px; font-family: 'Noto Sans Mono', monospace; cursor: pointer; }
+    .pnum a { color: inherit; text-decoration: none; }
+    .pbody { word-wrap: break-word; white-space: pre-wrap; line-height: 1.5; }
+    .gt { color: var(--green); } .ql { color: var(--link); }
+    .pstats { font-size: 11px; color: var(--muted); margin-top: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .like-btn { background: none; border: 1px solid var(--border); color: var(--muted); padding: 1px 7px; font-size: 11px; cursor: pointer; font-family: Tahoma, sans-serif; transition: all .15s; }
+    .like-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .like-btn.liked { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .tactions { margin-top: 5px; }
+    .btn-open { background: var(--accent); color: #fff; border: 1px solid #600000; padding: 2px 10px; font-size: 11px; cursor: pointer; font-weight: bold; font-family: Tahoma, sans-serif; }
+    .btn-open:hover { background: var(--link-h); }
+    .omitted { color: var(--muted); font-size: 11px; margin: 4px 0 4px 20px; font-style: italic; }
+    .omitted a { color: var(--link); font-style: normal; }
+    .replies-wrap { margin: 6px 0 0 20px; display: flex; flex-direction: column; gap: 5px; }
+    .rpost { display: inline-flex; flex-wrap: wrap; background: #F0E0D6; border: 1px solid var(--bg3); padding: 5px 8px; max-width: 800px; }
+    .reply-image { margin-right: 8px; }
+    .reply-image img { max-width: 120px; max-height: 120px; object-fit: contain; }
+    .rbody { flex: 1; min-width: 120px; }
+    .rform-box { background: var(--bg2); border: 1px solid var(--border); padding: 10px 14px; margin: 10px 0; max-width: 700px; }
+    .rform-box h4 { margin-bottom: 8px; color: var(--accent); font-size: 13px; font-family: 'Noto Sans Mono', monospace; }
+
+    /* DONATE BANNER (in donate-type threads) */
+    .donate-banner { background: linear-gradient(135deg, #fff8e0, #ffe8a0); border: 2px solid #c87800; padding: 12px 16px; margin-bottom: 10px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .donate-banner .icon { font-size: 34px; }
+    .donate-banner .text { flex: 1; min-width: 180px; }
+    .donate-banner h3 { color: #8a5500; font-size: 14px; margin-bottom: 3px; }
+    .donate-banner p { color: #5a3a00; font-size: 12px; }
+    .btn-donate { background: #c87800; color: #fff; border: none; padding: 6px 16px; font-weight: bold; cursor: pointer; font-size: 12px; font-family: Tahoma, sans-serif; flex-shrink: 0; }
+    .btn-donate:hover { background: #e89000; }
+
+    /* DONATE MODAL */
+    #donateModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 8888; justify-content: center; align-items: center; }
+    #donateModal.on { display: flex; }
+    .donate-box { background: #fffdf0; border: 2px solid #c87800; max-width: 460px; width: 94%; padding: 28px 30px; box-shadow: 0 0 50px rgba(200,120,0,.2); text-align: center; }
+    .donate-box .coin { font-size: 52px; margin-bottom: 8px; }
+    .donate-box h2 { color: #8a5500; font-size: 19px; margin-bottom: 6px; font-family: 'Noto Sans Mono', monospace; }
+    .donate-box p { color: #5a4000; font-size: 13px; line-height: 1.7; margin-bottom: 16px; }
+    .donate-row { background: #fff8e0; border: 1px solid #e0c060; padding: 10px 14px; text-align: left; margin-bottom: 10px; }
+    .donate-row .dlabel { color: #8a5500; font-weight: bold; font-size: 11px; margin-bottom: 3px; }
+    .donate-row .dwallet { font-family: 'Noto Sans Mono', monospace; color: #333; font-size: 12px; word-break: break-all; cursor: pointer; user-select: all; }
+    .donate-row .dwallet:hover { background: #fffde0; }
+    .donate-row .dhint { font-size: 10px; color: #aaa; margin-top: 2px; }
+    #donCopied { color: #2a7a3a; font-size: 11px; margin: 6px 0; min-height: 16px; }
+    .btn-don-close { background: #c87800; color: #fff; border: none; padding: 8px 24px; font-size: 13px; cursor: pointer; font-weight: bold; font-family: Tahoma, sans-serif; margin-top: 6px; }
+    .btn-don-close:hover { background: #e89000; }
+
+    /* IMAGE MODAL */
+    #modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.87); z-index: 9999; justify-content: center; align-items: center; cursor: zoom-out; }
+    #modal.on { display: flex; }
+    #modal img { max-width: 93vw; max-height: 93vh; object-fit: contain; box-shadow: 0 0 40px rgba(0,0,0,.8); }
+
+    .loading, .empty { text-align: center; color: var(--muted); padding: 30px; }
+    #footer { text-align: center; padding: 10px; border-top: 1px solid var(--border); margin-top: 20px; font-size: 11px; color: var(--muted); background: var(--bg2); }
+    .clearfix::after { content: ''; display: block; clear: both; }
+    .hr { border: none; border-top: 1px solid var(--border); margin: 8px 0; }
+
+    /* FAB */
+    #fab { position: fixed; bottom: 24px; right: 24px; background: var(--accent); color: #fff; text-decoration: none; font-weight: bold; font-size: 14px; padding: 12px 20px; border: 2px solid #600000; box-shadow: 0 3px 12px rgba(0,0,0,.35); transition: background .15s, transform .1s; z-index: 1000; white-space: nowrap; }
+    #fab:hover { background: var(--link-h); color: #fff; transform: scale(1.04); }
+
+    @media (max-width: 600px) { .op-image img { max-width: 110px; } .reply-image img { max-width: 80px; } #fab { bottom: 16px; right: 16px; font-size: 13px; padding: 10px 14px; } }
+  </style>
+</head>
+<body>
+
+<div id="hdr">
+  <h1>CHANBOARD</h1>
+  <div class="tag">Анонимный имиджборд — Постить свободно, оставаться анонимным</div>
+</div>
+<div id="nav"></div>
+
+<div id="bbar">
+  <div><span class="bname" id="bname">/b/</span> <span class="bdesc" id="bdesc"></span></div>
+  <div class="bstats" id="bstats"></div>
+</div>
+
+<div id="typeFilter">
+  <span>Фильтр:</span>
+</div>
+
+<div id="content">
+  <div id="noticeArea"></div>
+
+  <!-- BOARD VIEW -->
+  <div id="boardView">
+    <div class="loading" id="boardLoading">Загрузка...</div>
+    <div id="threadsContainer"></div>
+  </div>
+
+  <!-- THREAD VIEW -->
+  <div id="threadView" style="display:none">
+    <a href="#" onclick="showBoard();return false;" style="font-size:12px; display:inline-block; margin:4px 0">◀ Вернуться на доску</a>
+    <div id="threadContainer"></div>
+  </div>
+</div>
+
+<!-- FAB — кнопка создать тред -->
+<a id="fab" href="create.html" title="Создать тред">✏ Новый тред</a>
+
+<div id="footer">
+  CHANBOARD — Анонимный имиджборд
+  &nbsp;|&nbsp;
+  <a href="#" onclick="openDonate();return false;">💰 Задонатить</a>
+</div>
+
+<!-- IMAGE MODAL -->
+<div id="modal" onclick="closeModal()"><img id="modalImg" src="" alt=""></div>
+
+<!-- DONATE MODAL -->
+<div id="donateModal" onclick="if(event.target===this)closeDonate()">
+  <div class="donate-box">
+    <div class="coin">💰</div>
+    <h2>Поддержать создателя</h2>
+    <p>Если тебе нравится этот имиджборд — можешь задонатить.<br>(Кидайте донаты 60 руб, чтобы я понял, что это от имиджборда)</p>
+    <div class="donate-row">
+      <div class="dlabel">DonationAlerts</div>
+      <div class="dwallet" onclick="copyWallet(this)">https://www.donationalerts.com/r/sashakalachev9</div>
+      <div class="dhint">нажми чтобы скопировать</div>
+    </div>
+    <div id="donCopied"></div>
+    <button class="btn-don-close" onclick="closeDonate()">Закрыть</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════
+let currentBoard  = 'b';
+let currentThread = null;
+let currentFilter = 'all';
+let TYPES         = {};
+let likedThreads  = {};
+
+try { likedThreads = JSON.parse(sessionStorage.getItem('likes') || '{}'); } catch {}
+function saveLikes() { try { sessionStorage.setItem('likes', JSON.stringify(likedThreads)); } catch {} }
+
+// ════════════════════════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════════════════════════
+function esc(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fmtComment(t) {
+  return esc(t).split('\n').map(l =>
+    l.startsWith('&gt;&gt;') ? `<span class="ql">${l}</span>` :
+    l.startsWith('&gt;')     ? `<span class="gt">${l}</span>` : l
+  ).join('\n');
+}
+function fmtDate(iso) {
+  const d = new Date(iso);
+  const M = ['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+  const p = n => String(n).padStart(2,'0');
+  return `${M[d.getMonth()]} ${p(d.getDate())}, ${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+function notice(msg, err=false) {
+  const a = document.getElementById('noticeArea');
+  const el = document.createElement('div');
+  el.className = `notice${err?' err':''}`;
+  el.textContent = msg;
+  a.innerHTML = '';
+  a.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+function openModal(src) { document.getElementById('modalImg').src = src; document.getElementById('modal').classList.add('on'); }
+function closeModal()   { document.getElementById('modal').classList.remove('on'); }
+function openDonate()   { document.getElementById('donateModal').classList.add('on'); }
+function closeDonate()  { document.getElementById('donateModal').classList.remove('on'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeDonate(); } });
+
+function copyWallet(el) {
+  const t = el.textContent.trim();
+  navigator.clipboard?.writeText(t);
+  const c = document.getElementById('donCopied');
+  c.textContent = '✓ Скопировано!';
+  setTimeout(() => { c.textContent = ''; }, 2000);
+}
+
+// ════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════
+async function init() {
+  const [bRes, tRes] = await Promise.all([
+    fetch('/api/boards'),
+    fetch('/api/thread-types'),
+  ]);
+  const BOARDS = await bRes.json();
+  TYPES = await tRes.json();
+  window._BOARDS = BOARDS;
+
+  // Build nav
+  const nav = document.getElementById('nav');
+  nav.innerHTML = '';
+  for (const [id, info] of Object.entries(BOARDS)) {
+    const a = document.createElement('a');
+    a.href = '#'; a.textContent = `/${id}/`; a.dataset.board = id;
+    a.onclick = e => { e.preventDefault(); switchBoard(id); };
+    nav.appendChild(a);
+  }
+  const don = document.createElement('a');
+  don.href = '#'; don.textContent = '💰 Донат'; don.className = 'donate-nav';
+  don.onclick = e => { e.preventDefault(); openDonate(); };
+  nav.appendChild(don);
+
+  buildFilterBar();
+  switchBoard('b');
+}
+
+// ════════════════════════════════════════════════════════
+//  FILTER BAR
+// ════════════════════════════════════════════════════════
+function buildFilterBar() {
+  const bar = document.getElementById('typeFilter');
+  bar.innerHTML = '<span>Фильтр:</span>';
+
+  // "Все" button
+  const all = document.createElement('button');
+  all.className = 'type-btn active';
+  all.textContent = 'Все';
+  all.dataset.type = 'all';
+  all.style.background = '#800000'; all.style.color = '#fff'; all.style.borderColor = 'transparent';
+  all.onclick = () => filterByType('all');
+  bar.appendChild(all);
+
+  for (const [key, t] of Object.entries(TYPES)) {
+    const btn = document.createElement('button');
+    btn.className = 'type-btn';
+    btn.textContent = `${t.emoji} ${t.label}`;
+    btn.dataset.type = key;
+    btn.onclick = () => filterByType(key);
+    bar.appendChild(btn);
+  }
+}
+
+function filterByType(type) {
+  currentFilter = type;
+  document.querySelectorAll('.type-btn').forEach(b => {
+    const isActive = b.dataset.type === type;
+    b.classList.toggle('active', isActive);
+    if (isActive) {
+      b.style.background   = type === 'all' ? '#800000' : (TYPES[type]?.color || '#800000');
+      b.style.color        = '#fff';
+      b.style.borderColor  = 'transparent';
+    } else {
+      b.style.background  = '';
+      b.style.color       = '';
+      b.style.borderColor = '';
+    }
+  });
+  loadBoard();
+}
+
+// ════════════════════════════════════════════════════════
+//  BOARDS
+// ════════════════════════════════════════════════════════
+function switchBoard(id) {
+  currentBoard = id; currentThread = null; currentFilter = 'all';
+  document.querySelectorAll('#nav a[data-board]').forEach(a => a.classList.toggle('active', a.dataset.board === id));
+  const b = (window._BOARDS || {})[id] || { name: id, desc: '' };
+  document.getElementById('bname').textContent = `/${id}/`;
+  document.getElementById('bdesc').textContent = `— ${b.name}: ${b.desc}`;
+  document.title = `/${id}/ — Chanboard`;
+  // Update FAB link to pass current board
+  document.getElementById('fab').href = `create.html?board=${id}`;
+  // reset filter buttons
+  document.querySelectorAll('.type-btn').forEach(b => {
+    const isAll = b.dataset.type === 'all';
+    b.classList.toggle('active', isAll);
+    b.style.background  = isAll ? '#800000' : '';
+    b.style.color       = isAll ? '#fff' : '';
+    b.style.borderColor = isAll ? 'transparent' : '';
+  });
+  currentFilter = 'all';
+  showBoard();
+}
+
+// ════════════════════════════════════════════════════════
+//  BOARD VIEW
+// ════════════════════════════════════════════════════════
+function showBoard() {
+  currentThread = null;
+  document.getElementById('boardView').style.display  = '';
+  document.getElementById('threadView').style.display = 'none';
+  document.getElementById('typeFilter').style.display = '';
+  loadBoard();
+}
+
+async function loadBoard() {
+  document.getElementById('boardLoading').style.display = '';
+  document.getElementById('threadsContainer').innerHTML = '';
+  try {
+    const url = `/api/${currentBoard}/threads${currentFilter !== 'all' ? `?type=${currentFilter}` : ''}`;
+    const res = await fetch(url);
+    const threads = await res.json();
+    document.getElementById('boardLoading').style.display = 'none';
+    document.getElementById('bstats').textContent = `${threads.length} тред${threads.length===1?'':'ов'}`;
+    if (!threads.length) {
+      document.getElementById('threadsContainer').innerHTML = '<div class="empty">Нет тредов. Создай первый!</div>';
+      return;
+    }
+    document.getElementById('threadsContainer').innerHTML = threads.map(t => renderOP(t, true)).join('');
+  } catch {
+    document.getElementById('boardLoading').textContent = 'Ошибка загрузки.';
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  THREAD VIEW
+// ════════════════════════════════════════════════════════
+function openThread(id) {
+  currentThread = id;
+  document.getElementById('boardView').style.display  = 'none';
+  document.getElementById('threadView').style.display = '';
+  document.getElementById('typeFilter').style.display = 'none';
+  loadThread(id);
+}
+
+async function loadThread(id) {
+  const c = document.getElementById('threadContainer');
+  c.innerHTML = '<div class="loading">Загрузка треда...</div>';
+  try {
+    const res = await fetch(`/api/${currentBoard}/threads/${id}`);
+    if (!res.ok) throw new Error();
+    const thread = await res.json();
+    document.title = `No.${thread.postNumber} — /${currentBoard}/ — Chanboard`;
+
+    c.innerHTML = `
+      ${renderOP(thread, false)}
+      <hr class="hr">
+      <div class="rform-box">
+        <h4>Написать ответ</h4>
+        <form id="replyForm" enctype="multipart/form-data">
+          <table class="ftbl">
+            <tr>
+              <td>Имя</td>
+              <td><input type="text" name="name" placeholder="Anonymous" maxlength="50"></td>
+            </tr>
+            <tr>
+              <td>Комментарий</td>
+              <td><textarea name="comment" id="replyComment" placeholder="Ответ... используй &gt;&gt;НОМЕР для цитаты" maxlength="2000" required></textarea></td>
+            </tr>
+            <tr>
+              <td>Картинка</td>
+              <td><input type="file" name="image" accept="image/*"> <span class="fnote">Макс 5МБ</span></td>
+            </tr>
+            <tr>
+              <td></td>
+              <td>
+                <input type="submit" value="Ответить">
+                <span id="replyErr" class="fnote" style="color:red; margin-left:8px"></span>
+              </td>
+            </tr>
+          </table>
+        </form>
+      </div>`;
+
+    document.getElementById('replyForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('replyErr');
+      errEl.textContent = 'Отправка...';
+      const fd = new FormData(this);
+      try {
+        const r = await fetch(`/api/${currentBoard}/threads/${currentThread}/reply`, { method: 'POST', body: fd });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Ошибка');
+        errEl.textContent = '';
+        this.reset();
+        notice('Ответ добавлен!');
+        loadThread(currentThread);
+      } catch (ex) { errEl.textContent = ex.message; }
+    });
+  } catch {
+    c.innerHTML = '<div class="notice err">Тред не найден или удалён.</div>';
+  }
+}
+
+// ════════════════════════════════════════════════════════
+//  RENDER
+// ════════════════════════════════════════════════════════
+function renderImg(imgPath, cls) {
+  if (!imgPath) return '';
+  return `<div class="${cls}-image">
+    <img src="${esc(imgPath)}" loading="lazy" onclick="openModal('${esc(imgPath)}')">
+    <div class="iinfo">${esc(imgPath.split('/').pop())}</div>
+  </div>`;
+}
+
+function typeBadge(key) {
+  const t = TYPES[key] || TYPES['undefined'];
+  return `<span class="type-badge" style="background:${t.color}">${t.emoji} ${t.label}</span>`;
+}
+
+function renderPHead(p, isOP) {
+  return `<div class="phead">
+    ${isOP ? typeBadge(p.threadType || 'undefined') : ''}
+    ${p.subject ? `<span class="psubj">${esc(p.subject)} </span>` : ''}
+    <span class="pname">${esc(p.name)}</span>
+    <span class="pdate"> ${fmtDate(p.createdAt)} </span>
+    <span class="pnum">No.<a href="#" onclick="quoteNum(${p.postNumber});return false;">${p.postNumber}</a></span>
+  </div>`;
+}
+
+function renderOPStats(t) {
+  const liked = likedThreads[t.id];
+  return `<div class="pstats">
+    <span>👁 ${t.views||0}</span>
+    <button class="like-btn${liked?' liked':''}" id="like-${t.id}" onclick="likeThread('${t.id}')">♥ ${t.likes||0}</button>
+    <span>💬 ${t.replyCount||0} ответов</span>
+  </div>`;
+}
+
+function renderOP(thread, preview) {
+  const replies  = thread.replies || [];
+  const showR    = preview ? replies.slice(-3) : replies;
+  const omitted  = preview ? Math.max(0, replies.length - 3) : 0;
+  const isDonate = thread.threadType === 'donate';
+
+  return `<div class="thread" id="th-${thread.id}">
+    ${isDonate ? `<div class="donate-banner">
+      <div class="icon">💰</div>
+      <div class="text"><h3>Поддержи создателя!</h3><p>Этот тред для донатов. Нравится борда? Задонать!</p></div>
+      <button class="btn-donate" onclick="openDonate()">Задонатить</button>
+    </div>` : ''}
+    <div class="clearfix">
+      ${renderImg(thread.image, 'op')}
+      <div>
+        ${renderPHead(thread, true)}
+        <div class="pbody">${fmtComment(thread.comment)}</div>
+        ${renderOPStats(thread)}
+        ${preview ? `<div class="tactions"><button class="btn-open" onclick="openThread('${thread.id}')">Открыть тред [${thread.replyCount||0}]</button></div>` : ''}
+      </div>
+    </div>
+    ${omitted > 0 ? `<div class="omitted">${omitted} ${omitted===1?'пост скрыт':omitted<5?'поста скрыто':'постов скрыто'}. <a href="#" onclick="openThread('${thread.id}');return false;">Открыть тред</a>.</div>` : ''}
+    ${showR.length > 0 ? `<div class="replies-wrap">${showR.map(r => renderReply(r)).join('')}</div>` : ''}
+  </div>`;
+}
+
+function renderReply(r) {
+  return `<div class="rpost" id="rp-${r.id}">
+    ${renderImg(r.image, 'reply')}
+    <div class="rbody">
+      ${renderPHead(r, false)}
+      <div class="pbody">${fmtComment(r.comment)}</div>
+    </div>
+  </div>`;
+}
+
+// ════════════════════════════════════════════════════════
+//  QUOTE & LIKES
+// ════════════════════════════════════════════════════════
+function quoteNum(num) {
+  const ta = document.getElementById('replyComment');
+  if (!ta) return;
+  const q = `>>${num}\n`, s = ta.selectionStart;
+  ta.value = ta.value.slice(0, s) + q + ta.value.slice(s);
+  ta.focus(); ta.selectionStart = ta.selectionEnd = s + q.length;
+}
+
+async function likeThread(id) {
+  if (likedThreads[id]) return;
+  try {
+    const r = await fetch(`/api/${currentBoard}/threads/${id}/like`, { method: 'POST' });
+    const d = await r.json();
+    if (!r.ok) return;
+    likedThreads[id] = true; saveLikes();
+    const btn = document.getElementById(`like-${id}`);
+    if (btn) { btn.textContent = `♥ ${d.likes}`; btn.classList.add('liked'); }
+  } catch {}
+}
+
+// ════════════════════════════════════════════════════════
+//  START
+// ════════════════════════════════════════════════════════
+init();
+</script>
+</body>
+</html>
